@@ -1,0 +1,19 @@
+# build output
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+
+# python
+__pycache__/
+*.pyc
+
+# local research / test artifacts
+probe/*.exe
+probe/*.log
+probe/*.err
+probe/*.pid
+tools/KeySpy.exe
+tools/preview/

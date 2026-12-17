@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <AssemblyName>FingerCtrl</AssemblyName>
+    <RootNamespace>FingerCtrl</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Product>FingerCtrl</Product>
+    <AssemblyTitle>FingerCtrl</AssemblyTitle>
+    <Description>Fingerprint sensor touch as Right Ctrl key</Description>
+    <Company>local</Company>
+    <NeutralLanguage>ru-RU</NeutralLanguage>
+    <DebugType>portable</DebugType>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\app.ico" LogicalName="FingerCtrl.Resources.app.ico" />
+    <EmbeddedResource Include="Resources\app_paused.ico" LogicalName="FingerCtrl.Resources.app_paused.ico" />
+  </ItemGroup>
+
+</Project>
