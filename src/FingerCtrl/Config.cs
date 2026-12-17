@@ -18,7 +18,7 @@ namespace FingerCtrl
     /// <summary>Настройки приложения (INI-файл в %LOCALAPPDATA%\FingerCtrl\config.ini).</summary>
     public sealed class Config
     {
-        public CtrlMode Mode = CtrlMode.Sticky;
+        public CtrlMode Mode = CtrlMode.Tap;
         public int TapHoldMs = 40;
         public int StickyMs = 1000;
         public int ToggleTimeoutMs = 15000;
