@@ -3,19 +3,27 @@ setlocal
 cd /d "%~dp0"
 
 set "SRC=%~dp0dist\FingerCtrl.exe"
+if not exist "%SRC%" if exist "%~dp0FingerCtrl.exe" set "SRC=%~dp0FingerCtrl.exe"
+
+if not exist "%SRC%" (
+  echo FingerCtrl.exe not found, building from source...
+  call "%~dp0build.cmd"
+  if errorlevel 1 exit /b 1
+  set "SRC=%~dp0dist\FingerCtrl.exe"
+)
+
+if not exist "%SRC%" (
+  echo ERROR: FingerCtrl.exe not found. Download the release archive or build from source with build.cmd.
+  exit /b 1
+)
+
 set "INSTALL_DIR=%LOCALAPPDATA%\Programs\FingerCtrl"
 set "DST=%INSTALL_DIR%\FingerCtrl.exe"
 set "RUN_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
-if not exist "%SRC%" (
-  echo dist\FingerCtrl.exe not found, building...
-  call "%~dp0build.cmd"
-  if errorlevel 1 exit /b 1
-)
-
 echo === Installing FingerCtrl ===
-if exist "%SRC%" (
-  "%SRC%" --exit >nul 2>&1
+if exist "%DST%" (
+  "%DST%" --exit >nul 2>&1
   ping -n 2 127.0.0.1 >nul
 )
 

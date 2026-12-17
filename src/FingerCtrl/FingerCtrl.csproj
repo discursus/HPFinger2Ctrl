@@ -15,7 +15,9 @@
     <Product>FingerCtrl</Product>
     <AssemblyTitle>FingerCtrl</AssemblyTitle>
     <Description>Fingerprint sensor touch as Right Ctrl key</Description>
-    <Company>local</Company>
+    <Company>FingerCtrl contributors</Company>
+    <Authors>FingerCtrl contributors</Authors>
+    <Copyright>Copyright (c) 2026 FingerCtrl contributors</Copyright>
     <NeutralLanguage>ru-RU</NeutralLanguage>
     <DebugType>portable</DebugType>
     <Prefer32Bit>false</Prefer32Bit>

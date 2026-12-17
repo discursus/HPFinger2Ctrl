@@ -6,6 +6,10 @@ dist/
 *.suo
 .vs/
 
+# release packaging
+release/
+*.zip
+
 # python
 __pycache__/
 *.pyc

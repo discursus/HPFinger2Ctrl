@@ -1,0 +1,10 @@
+# Normalize line endings on commit; keep Windows scripts CRLF on checkout.
+* text=auto
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.ico binary
+*.png binary
+*.exe binary
+*.zip binary

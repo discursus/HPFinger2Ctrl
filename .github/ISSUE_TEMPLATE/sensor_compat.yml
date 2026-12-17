@@ -1,0 +1,65 @@
+name: Совместимость датчика / ноутбука
+description: Проверили FingerCtrl на другом ноутбуке (или касания не приходят) — расскажите о результате
+title: "[Совместимость] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        FingerCtrl разработан и проверен на **HP ENVY x360 15-ee0xxx** (ELAN WBF Fingerprint Sensor, `USB\VID_04F3&PID_0C4C`).
+        Помогите собрать статистику по другим моделям!
+
+        Как проверить датчик:
+
+        1. Скачайте `FingerCtrl.exe` (из Releases или соберите `build.cmd`).
+        2. Запустите в командной строке: `FingerCtrl.exe --probe 30`
+        3. Несколько раз коснитесь датчика отпечатка и скопируйте вывод сюда.
+
+        Если в выводе появляются строки «КАСАНИЕ #… unit=… reject=…» — датчик, скорее всего, подойдёт.
+  - type: input
+    id: laptop
+    attributes:
+      label: Модель ноутбука
+      placeholder: HP ENVY x360 15-ee0xxx / HP Envy 15-ee0000ur
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows
+      description: Например, Windows 10 Pro 22H2 (19045) x64 или Windows 11 23H2 x64.
+    validations:
+      required: true
+  - type: input
+    id: sensor
+    attributes:
+      label: Название датчика и Hardware ID
+      description: Диспетчер устройств → Биометрические устройства → свойства → Сведения → ИД оборудования.
+      placeholder: ELAN WBF Fingerprint Sensor, USB\VID_04F3&PID_0C4C
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Результат
+      options:
+        - Работает — касания приходят, правая Ctrl нажимается
+        - Касания приходят (--probe), но правая Ctrl не работает в нужной программе
+        - Касаний нет (--probe не видит нажатий)
+        - Другое (опишу ниже)
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: Вывод --probe 30
+      description: Вставьте вывод команды (включая строки про Unit и КАСАНИЕ).
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Комментарии
+      description: "Любые подробности: режим, программа, поведение Windows Hello и т. п."
+    validations:
+      required: false

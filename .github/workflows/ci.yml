@@ -1,0 +1,66 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build (Release, x64)
+        shell: cmd
+        run: build.cmd
+
+      - name: Logic self-test (no input injection)
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $output = & .\dist\FingerCtrl.exe --selftest --logic 2>&1 | Out-String
+          Write-Host $output
+          if ($LASTEXITCODE -ne 0) {
+            throw "Self-test failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FingerCtrl-win-x64
+          path: dist/FingerCtrl.exe
+          if-no-files-found: error
+
+      - name: Package release archive
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $stage = "release/FingerCtrl"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item dist/FingerCtrl.exe $stage
+          Copy-Item install.cmd, uninstall.cmd, README.md, README.en.md, LICENSE, CHANGELOG.md $stage
+          Copy-Item docs "$stage/docs" -Recurse
+          Compress-Archive -Path "$stage/*" -DestinationPath "FingerCtrl-win-x64.zip" -Force
+          Get-Item FingerCtrl-win-x64.zip | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            FingerCtrl-win-x64.zip
+            dist/FingerCtrl.exe
+          generate_release_notes: true

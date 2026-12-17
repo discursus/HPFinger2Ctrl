@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -9,9 +10,17 @@ namespace FingerCtrl
 {
     internal static class Program
     {
-        public const string Version = "0.1.0";
+        /// <summary>Версия берётся из &lt;Version&gt; в csproj (AssemblyFileVersion / AssemblyVersion).</summary>
+        public static readonly string Version = ReadVersion();
         public const string MutexName = @"Local\FingerCtrl.SingleInstance";
         public const string ExitEventName = @"Local\FingerCtrl.Exit";
+
+        private static string ReadVersion()
+        {
+            System.Version v = Assembly.GetExecutingAssembly().GetName().Version;
+            if (v == null) return "0.0.0";
+            return v.Major + "." + v.Minor + "." + Math.Max(0, v.Build);
+        }
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool AttachConsole(int dwProcessId);
@@ -68,6 +77,7 @@ namespace FingerCtrl
             Console.WriteLine("  --minimized     запуск в трей; используется автозапуском (без окон и сообщений)");
             Console.WriteLine("  --probe [сек]   консольный тест датчика: печатать события касаний (по умолчанию 30 с)");
             Console.WriteLine("  --selftest      самопроверка: режимы + реальная отправка правой Ctrl (хук клавиатуры)");
+            Console.WriteLine("  --selftest --logic  только логические тесты режимов, без инъекции и хука (используется в CI)");
             Console.WriteLine("  --exit          остановить уже запущенный экземпляр");
             Console.WriteLine("  --version       показать версию");
             Console.WriteLine("  --help          эта справка");
@@ -121,7 +131,7 @@ namespace FingerCtrl
                     return 0;
                 case "--selftest":
                     InitConsole();
-                    return SelfTest.Run();
+                    return SelfTest.Run(Array.IndexOf(args, "--logic") >= 0);
                 case "--probe":
                 {
                     InitConsole();

@@ -1,0 +1,78 @@
+name: Ошибка в работе
+description: Сообщить об ошибке или странном поведении FingerCtrl
+title: "[Баг] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение! Перед отправкой проверьте, нет ли уже похожего issue.
+        Не прикладывайте личные данные и содержимое `config.ini`, если в нём есть что-то приватное.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло
+      description: Опишите, что вы делали, что ожидали и что получилось на самом деле.
+      placeholder: Например, «коснулся датчика в Блокноте — правая Ctrl не нажалась»
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для повторения
+      placeholder: |
+        1. Запустить FingerCtrl.exe
+        2. Выбрать режим ...
+        3. Коснуться датчика ...
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Версия FingerCtrl
+      description: Вывод `FingerCtrl.exe --version` или имя файла из Releases.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows
+      description: Например, Windows 10 Pro 22H2 (19045), x64.
+    validations:
+      required: true
+  - type: input
+    id: laptop
+    attributes:
+      label: Ноутбук и датчик
+      description: Модель ноутбука и название датчика из Диспетчера устройств (Биометрические устройства).
+      placeholder: HP ENVY x360 15-ee0xxx, ELAN WBF Fingerprint Sensor
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Режим работы
+      options:
+        - Краткое нажатие (tap)
+        - Удержание после касания (sticky)
+        - Переключатель (toggle)
+        - Не знаю / другой
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Журнал и вывод --selftest
+      description: Последние строки `%LOCALAPPDATA%\FingerCtrl\fingerctrl.log` и вывод `FingerCtrl.exe --selftest`.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Проверки
+      options:
+        - label: Приложение запущено не от администратора (или целевая программа тоже запущена от администратора)
+          required: false
+        - label: Пробовал(а) нажать «Проверить правую Ctrl» в меню трея
+          required: false

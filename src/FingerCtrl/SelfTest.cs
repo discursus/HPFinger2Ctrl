@@ -118,11 +118,11 @@ namespace FingerCtrl
             Console.WriteLine("{0}  {1}{2}", ok ? "PASS" : "FAIL", name, string.IsNullOrEmpty(details) ? "" : "  [" + details + "]");
         }
 
-        public static int Run()
+        public static int Run(bool logicOnly = false)
         {
             _passed = 0;
             _failed = 0;
-            Console.WriteLine("=== FingerCtrl self-test ===");
+            Console.WriteLine("=== FingerCtrl " + Program.Version + " self-test" + (logicOnly ? " (--logic)" : "") + " ===");
             Console.WriteLine("Биометрические устройства:");
             Console.WriteLine(WinBioMonitor.DescribeUnits());
             Console.WriteLine();
@@ -134,7 +134,14 @@ namespace FingerCtrl
             TestDebounce();
             TestReleaseCtrl();
             TestApplyConfigReleases();
-            TestRealSendInput();
+            if (logicOnly)
+            {
+                Console.WriteLine("SKIP  SendInput: реальная инъекция и хук пропущены (--logic)");
+            }
+            else
+            {
+                TestRealSendInput();
+            }
 
             Console.WriteLine();
             Console.WriteLine("Итого: PASS={0}, FAIL={1}", _passed, _failed);
