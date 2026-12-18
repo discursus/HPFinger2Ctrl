@@ -26,7 +26,10 @@ Windows 10 Pro 19045 x64, датчик **ELAN WBF Fingerprint Sensor** (`USB\VID
 
 - [«There is no right side Ctrl key on my Envy x360 laptop»](https://h30434.www3.hp.com/t5/Notebook-Hardware-and-Upgrade-Questions/THere-is-no-right-side-ctrl-key-on-key-on-my-Envy-x360/td-p/7905280) — HP Support Community, тема 7905280;
 - [«Right ctrl key»](https://h30434.www3.hp.com/t5/Sprout-by-HP/Right-ctrl-key/td-p/8110852) — «Почему у HP Envy x360 со сканером отпечатка нет правой Ctrl? Это усложняет мне жизнь», тема 8110852;
-- [«Change fingerprint-button to right-ctrl-button»](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — «Можно ли превратить сканер отпечатка в правую Ctrl, которую он заменил?», тема 8515647.
+- [«Change fingerprint-button to right-ctrl-button»](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — «Можно ли превратить сканер отпечатка в правую Ctrl, которую он заменил?», тема 8515647;
+- [«Missing Right CTRL key!»](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Missing-Right-CTRL-key/td-p/8643226/page/2) — та же проблема на HP Dragonfly G3: сканер отпечатка вместо правой Ctrl, тема 8643226;
+- [«HP Envy: use fingerprint scanner as Ctrl key»](https://www.reddit.com/r/Hewlett_Packard/comments/pef8rv/hp_envy_use_fingerprint_scanner_as_ctrl_key/) — обсуждение в r/Hewlett_Packard;
+- [«Is the right CTRL key needed for programming? The new HP Envy does not have it…»](https://www.quora.com/Is-the-right-CTRL-key-needed-for-programming-The-new-HP-Envy-does-not-have-it-and-I-wonder-how-useful-it-is-especially-in-VMs-Or-is-there-any-alternative) — вопрос на Quora о том, насколько нужна правая Ctrl и чем её заменить.
 
 FingerCtrl решает эту проблему программно: не требует перепайки клавиатуры и не меняет драйверы —
 просто превращает касание датчика в нажатие правой Ctrl.

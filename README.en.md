@@ -25,7 +25,10 @@ takes its place. Owners have raised this question in the HP community more than 
 
 - ["There is no right side Ctrl key on my Envy x360 laptop"](https://h30434.www3.hp.com/t5/Notebook-Hardware-and-Upgrade-Questions/THere-is-no-right-side-ctrl-key-on-key-on-my-Envy-x360/td-p/7905280) — HP Support Community, thread 7905280;
 - ["Right ctrl key"](https://h30434.www3.hp.com/t5/Sprout-by-HP/Right-ctrl-key/td-p/8110852) — "Why does the HP Envy x360 with fingerprint not have a right Ctrl key? This makes my life harder", thread 8110852;
-- ["Change fingerprint-button to right-ctrl-button"](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — "Is there some possibility to change the right fingerprint reader to the ctrl-key it replaced?", thread 8515647.
+- ["Change fingerprint-button to right-ctrl-button"](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — "Is there some possibility to change the right fingerprint reader to the ctrl-key it replaced?", thread 8515647;
+- ["Missing Right CTRL key!"](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Missing-Right-CTRL-key/td-p/8643226/page/2) — the same problem on an HP Dragonfly G3: fingerprint sensor instead of Right Ctrl, thread 8643226;
+- ["HP Envy: use fingerprint scanner as Ctrl key"](https://www.reddit.com/r/Hewlett_Packard/comments/pef8rv/hp_envy_use_fingerprint_scanner_as_ctrl_key/) — Reddit, r/Hewlett_Packard;
+- ["Is the right CTRL key needed for programming? The new HP Envy does not have it…"](https://www.quora.com/Is-the-right-CTRL-key-needed-for-programming-The-new-HP-Envy-does-not-have-it-and-I-wonder-how-useful-it-is-especially-in-VMs-Or-is-there-any-alternative) — Quora discussion on the need for Right Ctrl and possible alternatives.
 
 FingerCtrl solves the problem in software: no keyboard soldering and no driver changes — a touch on
 the sensor simply becomes a Right Ctrl key press.
