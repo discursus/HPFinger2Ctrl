@@ -19,6 +19,18 @@ FingerCtrl — небольшое приложение для системног
 Разработано и проверено на ноутбуке **HP ENVY x360 Convertible 15-ee0xxx** (HP Envy 15-ee0000ur):
 Windows 10 Pro 19045 x64, датчик **ELAN WBF Fingerprint Sensor** (`USB\VID_04F3&PID_0C4C`).
 
+## Проблема
+
+В HP ENVY x360 (и некоторых других моделях) на клавиатуре нет правой Ctrl: её место занимает
+кнопка со сканером отпечатка пальца. Владельцы не раз поднимали этот вопрос в сообществе HP:
+
+- [«There is no right side Ctrl key on my Envy x360 laptop»](https://h30434.www3.hp.com/t5/Notebook-Hardware-and-Upgrade-Questions/THere-is-no-right-side-ctrl-key-on-key-on-my-Envy-x360/td-p/7905280) — HP Support Community, тема 7905280;
+- [«Right ctrl key»](https://h30434.www3.hp.com/t5/Sprout-by-HP/Right-ctrl-key/td-p/8110852) — «Почему у HP Envy x360 со сканером отпечатка нет правой Ctrl? Это усложняет мне жизнь», тема 8110852;
+- [«Change fingerprint-button to right-ctrl-button»](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — «Можно ли превратить сканер отпечатка в правую Ctrl, которую он заменил?», тема 8515647.
+
+FingerCtrl решает эту проблему программно: не требует перепайки клавиатуры и не меняет драйверы —
+просто превращает касание датчика в нажатие правой Ctrl.
+
 ## Возможности
 
 - Касание датчика → **правая Ctrl** (`VK_RCONTROL`, `0xA3`, скан-код `0x1D`, extended) через `SendInput`.

@@ -18,6 +18,18 @@ FingerCtrl is a small Windows tray app that turns a touch on your laptop's finge
 Developed and verified on an **HP ENVY x360 Convertible 15-ee0xxx** (HP Envy 15-ee0000ur):
 Windows 10 Pro 19045 x64, **ELAN WBF Fingerprint Sensor** (`USB\VID_04F3&PID_0C4C`).
 
+## The problem
+
+HP ENVY x360 laptops (and some other models) have no Right Ctrl key: the fingerprint sensor button
+takes its place. Owners have raised this question in the HP community more than once:
+
+- ["There is no right side Ctrl key on my Envy x360 laptop"](https://h30434.www3.hp.com/t5/Notebook-Hardware-and-Upgrade-Questions/THere-is-no-right-side-ctrl-key-on-key-on-my-Envy-x360/td-p/7905280) — HP Support Community, thread 7905280;
+- ["Right ctrl key"](https://h30434.www3.hp.com/t5/Sprout-by-HP/Right-ctrl-key/td-p/8110852) — "Why does the HP Envy x360 with fingerprint not have a right Ctrl key? This makes my life harder", thread 8110852;
+- ["Change fingerprint-button to right-ctrl-button"](https://h30434.www3.hp.com/t5/Notebook-Software-and-How-To-Questions/Change-fingerprint-button-to-right-ctrl-button/td-p/8515647) — "Is there some possibility to change the right fingerprint reader to the ctrl-key it replaced?", thread 8515647.
+
+FingerCtrl solves the problem in software: no keyboard soldering and no driver changes — a touch on
+the sensor simply becomes a Right Ctrl key press.
+
 ## Features
 
 - Sensor touch → **Right Ctrl** (`VK_RCONTROL`, `0xA3`, scan code `0x1D`, extended) via `SendInput`.
