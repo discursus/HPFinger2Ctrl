@@ -133,6 +133,7 @@ namespace FingerCtrl
             TestToggleTimeout();
             TestDebounce();
             TestSensitivityMapping();
+            TestReleaseTimeoutMapping();
             TestReleaseCtrl();
             TestApplyConfigReleases();
             if (logicOnly)
@@ -252,6 +253,31 @@ namespace FingerCtrl
                 && Config.SensitivityToDebounce(150) == 0;
             Check("Чувствительность: 0…100 % ↔ антидребезг 500…0 мс", ok,
                 "88%=" + Config.SensitivityToDebounce(88) + " мс, 60 мс=" + Config.DebounceToSensitivity(60) + " %");
+        }
+
+        private static void TestReleaseTimeoutMapping()
+        {
+            bool ok = Config.ReleaseSliderMin(CtrlMode.Tap) == 10
+                && Config.ReleaseSliderMax(CtrlMode.Tap) == 1000
+                && Config.ReleaseSliderToMs(CtrlMode.Tap, 40) == 40
+                && Config.ReleaseSliderToMs(CtrlMode.Tap, 5) == 10
+                && Config.ReleaseSliderToMs(CtrlMode.Tap, 5000) == 1000
+                && Config.ReleaseMsToSlider(CtrlMode.Tap, 40) == 40
+                && Config.ReleaseSliderMin(CtrlMode.Sticky) == 50
+                && Config.ReleaseSliderMax(CtrlMode.Sticky) == 60000
+                && Config.ReleaseSliderToMs(CtrlMode.Sticky, 1000) == 1000
+                && Config.ReleaseMsToSlider(CtrlMode.Sticky, 1000) == 1000
+                && Config.ReleaseSliderMin(CtrlMode.Toggle) == 1
+                && Config.ReleaseSliderMax(CtrlMode.Toggle) == 300
+                && Config.ReleaseSliderToMs(CtrlMode.Toggle, 15) == 15000
+                && Config.ReleaseMsToSlider(CtrlMode.Toggle, 15000) == 15
+                && Config.ReleaseSliderToMs(CtrlMode.Toggle, 500) == 300000
+                && Config.ReleaseMsToSlider(CtrlMode.Toggle, 250) == 1
+                && Config.ReleaseMsToSlider(CtrlMode.Toggle, 999999) == 300;
+            Check("Время отключения: слайдер ↔ tap 10…1000 мс, sticky 50…60000 мс, toggle 1…300 с", ok,
+                "tap 40=" + Config.ReleaseSliderToMs(CtrlMode.Tap, 40) + " мс, sticky 1000=" +
+                Config.ReleaseSliderToMs(CtrlMode.Sticky, 1000) + " мс, toggle 15=" +
+                Config.ReleaseSliderToMs(CtrlMode.Toggle, 15) + " мс");
         }
 
         private static void TestReleaseCtrl()

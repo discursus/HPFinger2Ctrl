@@ -25,6 +25,7 @@ namespace FingerCtrl
         private volatile TestWindow _testWindow;
         private bool _userPaused;
         private int _lastPersistedDebounceMs;
+        private readonly int[] _lastPersistedTimeoutMs = new int[3];
         private bool _sessionLocked;
         private bool _suspended;
         private bool _monitorActive;
@@ -40,6 +41,9 @@ namespace FingerCtrl
             _cfg = Config.Load(AppPaths.ConfigFile);
             if (!configExisted) _cfg.Save(AppPaths.ConfigFile);
             _lastPersistedDebounceMs = _cfg.DebounceMs;
+            _lastPersistedTimeoutMs[(int)CtrlMode.Tap] = _cfg.TapHoldMs;
+            _lastPersistedTimeoutMs[(int)CtrlMode.Sticky] = _cfg.StickyMs;
+            _lastPersistedTimeoutMs[(int)CtrlMode.Toggle] = _cfg.ToggleTimeoutMs;
             _userPaused = _cfg.Paused;
 
             AppLog.Info("=== FingerCtrl " + Program.Version + ": запуск === " + _cfg.Summary() + ", пауза=" + _userPaused);
@@ -332,6 +336,45 @@ namespace FingerCtrl
             if (changed) UpdateUi();
         }
 
+        private void SetReleaseTimeoutMs(CtrlMode mode, int ms, bool persist)
+        {
+            int min, max;
+            switch (mode)
+            {
+                case CtrlMode.Tap: min = 10; max = 1000; break;
+                case CtrlMode.Toggle: min = 500; max = 3600000; break;
+                default: min = 50; max = 60000; break;
+            }
+            if (ms < min) ms = min;
+            if (ms > max) ms = max;
+
+            bool changed = false;
+            switch (mode)
+            {
+                case CtrlMode.Tap:
+                    if (_cfg.TapHoldMs != ms) { _cfg.TapHoldMs = ms; changed = true; }
+                    break;
+                case CtrlMode.Toggle:
+                    if (_cfg.ToggleTimeoutMs != ms) { _cfg.ToggleTimeoutMs = ms; changed = true; }
+                    break;
+                default:
+                    if (_cfg.StickyMs != ms) { _cfg.StickyMs = ms; changed = true; }
+                    break;
+            }
+            if (changed && mode == _cfg.Mode) _controller.ApplyConfig(_cfg);
+            if (persist)
+            {
+                _cfg.Save(AppPaths.ConfigFile);
+                int idx = (int)mode;
+                if (_lastPersistedTimeoutMs[idx] != ms)
+                {
+                    _lastPersistedTimeoutMs[idx] = ms;
+                    AppLog.Info("Время отключения нажатия изменено (" + Config.ModeToString(mode) + "): " + ms + " мс");
+                }
+            }
+            if (changed) UpdateUi();
+        }
+
         private void ToggleAutostart()
         {
             bool current = Autostart.IsEnabled();
@@ -426,6 +469,20 @@ namespace FingerCtrl
         string ITestWindowHost.StatusText { get { return StatusLine(); } }
         int ITestWindowHost.DebounceMs { get { return _cfg.DebounceMs; } }
         void ITestWindowHost.SetDebounceMs(int ms, bool persist) { SetDebounceMs(ms, persist); }
+        CtrlMode ITestWindowHost.Mode { get { return _cfg.Mode; } }
+        int ITestWindowHost.ReleaseTimeoutMs
+        {
+            get
+            {
+                switch (_cfg.Mode)
+                {
+                    case CtrlMode.Tap: return _cfg.TapHoldMs;
+                    case CtrlMode.Toggle: return _cfg.ToggleTimeoutMs;
+                    default: return _cfg.StickyMs;
+                }
+            }
+        }
+        void ITestWindowHost.SetReleaseTimeoutMs(CtrlMode mode, int ms, bool persist) { SetReleaseTimeoutMs(mode, ms, persist); }
         void ITestWindowHost.TogglePause() { TogglePause(); }
         bool ITestWindowHost.SendTestCtrl() { return SendTestCtrl(false); }
         void ITestWindowHost.OpenLog() { OpenLog(); }

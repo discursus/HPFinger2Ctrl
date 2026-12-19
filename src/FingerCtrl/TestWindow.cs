@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Windows.Forms;
 
 namespace FingerCtrl
@@ -13,14 +14,19 @@ namespace FingerCtrl
         string StatusText { get; }
         int DebounceMs { get; }
         void SetDebounceMs(int ms, bool persist);
+        CtrlMode Mode { get; }
+        /// <summary>Время отключения нажатия для текущего режима, мс.</summary>
+        int ReleaseTimeoutMs { get; }
+        void SetReleaseTimeoutMs(CtrlMode mode, int ms, bool persist);
         void TogglePause();
         bool SendTestCtrl();
         void OpenLog();
     }
 
     /// <summary>
-    /// Небольшое окно проверки нажатия: индикатор правой Ctrl, счётчики касаний
-    /// и слайдер чувствительности (антидребезга). Открывается кликом по значку в трее.
+    /// Небольшое окно проверки нажатия: индикатор правой Ctrl, счётчики касаний,
+    /// слайдер чувствительности (антидребезга) и слайдер времени отключения нажатия.
+    /// Открывается кликом по значку в трее.
     /// </summary>
     public sealed class TestWindow : Form
     {
@@ -45,6 +51,10 @@ namespace FingerCtrl
         private readonly Label _lastLabel;
         private readonly Label _sensitivityValue;
         private readonly TrackBar _sensitivity;
+        private readonly GroupBox _releaseGroup;
+        private readonly TrackBar _releaseSlider;
+        private readonly Label _releaseValue;
+        private readonly Label _releaseHint;
         private readonly Button _pauseButton;
         private readonly Button _checkButton;
         private readonly Button _resetButton;
@@ -53,6 +63,7 @@ namespace FingerCtrl
         private readonly LinkLabel _logLink;
         private readonly Timer _uiTimer;
         private readonly Timer _saveTimer;
+        private readonly Timer _releaseSaveTimer;
         private readonly ToolTip _toolTip;
 
         private bool _updating;
@@ -66,6 +77,10 @@ namespace FingerCtrl
         private long _flashUntilTicks;
         private long _filteredUntilTicks;
         private long _messageUntilTicks;
+        private CtrlMode _shownMode = (CtrlMode)(-1);
+        private bool _releaseDirty;
+        private CtrlMode _releaseDirtyMode;
+        private int _releaseDirtyMs;
 
         public TestWindow(ITestWindowHost host)
         {
@@ -78,8 +93,8 @@ namespace FingerCtrl
             Text = "FingerCtrl " + Program.Version + " — проверка нажатия";
             Icon = AppIcons.Active;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(440, 520);
-            MinimumSize = new Size(420, 480);
+            ClientSize = new Size(440, 660);
+            MinimumSize = new Size(420, 620);
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = true;
@@ -92,7 +107,7 @@ namespace FingerCtrl
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 8,
+                RowCount = 9,
                 Padding = new Padding(12, 10, 12, 10),
             };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -102,8 +117,9 @@ namespace FingerCtrl
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 3: счётчики
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 4: последнее событие
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 5: чувствительность
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 6: кнопки
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 7: поверх окон / журнал
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 6: время отключения нажатия
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 7: кнопки
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));    // 8: поверх окон / журнал
 
             _statusLabel = new Label
             {
@@ -219,6 +235,63 @@ namespace FingerCtrl
             sensGroup.Controls.Add(sensLayout);
             root.Controls.Add(sensGroup, 0, 5);
 
+            _releaseGroup = new GroupBox
+            {
+                Text = "Время отключения нажатия",
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(10, 4, 10, 6),
+                Margin = new Padding(3, 10, 3, 3),
+            };
+            var releaseLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1,
+                RowCount = 3,
+                Margin = new Padding(0),
+            };
+            releaseLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            releaseLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            releaseLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            releaseLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            _releaseSlider = new TrackBar
+            {
+                Dock = DockStyle.Fill,
+                TickStyle = TickStyle.BottomRight,
+                AutoSize = false,
+                Height = 42,
+                Margin = new Padding(3, 0, 3, 0),
+            };
+            _releaseSlider.ValueChanged += OnReleaseChanged;
+            releaseLayout.Controls.Add(_releaseSlider, 0, 0);
+
+            _releaseValue = new Label
+            {
+                AutoSize = true,
+                Dock = DockStyle.Fill,
+                ForeColor = TextNeutral,
+                Margin = new Padding(3, 0, 3, 0),
+                Text = "Отключение: …",
+            };
+            releaseLayout.Controls.Add(_releaseValue, 0, 1);
+
+            _releaseHint = new Label
+            {
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                Height = 34,
+                ForeColor = SystemColors.GrayText,
+                Margin = new Padding(3, 2, 3, 0),
+                Text = "",
+            };
+            releaseLayout.Controls.Add(_releaseHint, 0, 2);
+            _releaseGroup.Controls.Add(releaseLayout);
+            root.Controls.Add(_releaseGroup, 0, 6);
+
             var buttons = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -240,7 +313,7 @@ namespace FingerCtrl
             buttons.Controls.Add(_checkButton, 1, 0);
             buttons.Controls.Add(_resetButton, 2, 0);
             buttons.Controls.Add(_closeButton, 3, 0);
-            root.Controls.Add(buttons, 0, 6);
+            root.Controls.Add(buttons, 0, 7);
 
             var bottom = new FlowLayoutPanel
             {
@@ -267,7 +340,7 @@ namespace FingerCtrl
             _logLink.LinkClicked += (s, e) => _host.OpenLog();
             bottom.Controls.Add(_topMostCheck);
             bottom.Controls.Add(_logLink);
-            root.Controls.Add(bottom, 0, 7);
+            root.Controls.Add(bottom, 0, 8);
 
             Controls.Add(root);
 
@@ -275,8 +348,17 @@ namespace FingerCtrl
             _uiTimer.Tick += (s, e) => UpdateVisualState();
             _saveTimer = new Timer { Interval = 400 };
             _saveTimer.Tick += (s, e) => { _saveTimer.Stop(); _host.SetDebounceMs(CurrentDebounceMs, true); };
+            _releaseSaveTimer = new Timer { Interval = 400 };
+            _releaseSaveTimer.Tick += (s, e) =>
+            {
+                _releaseSaveTimer.Stop();
+                FlushReleaseSave();
+            };
             _toolTip = new ToolTip();
             _toolTip.SetToolTip(_sensitivity, "100 % — без антидребезга (0 мс); 0 % — игнорировать повторные касания 500 мс.");
+            _toolTip.SetToolTip(_releaseSlider,
+                "Для тапа — сколько держать правую Ctrl; для удержания — через сколько отпустить после последнего касания; " +
+                "для переключателя — защитное автоснятие.");
             _toolTip.SetToolTip(_statusLabel, "Правый клик по значку в трее — меню режимов и настроек.");
 
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
@@ -311,6 +393,11 @@ namespace FingerCtrl
             get { return Config.SensitivityToDebounce(_sensitivity.Value); }
         }
 
+        private int CurrentReleaseMs
+        {
+            get { return Config.ReleaseSliderToMs(_shownMode, _releaseSlider.Value); }
+        }
+
         /// <summary>Обновить состояние монитора, текст кнопок и положение слайдера.</summary>
         public void RefreshState()
         {
@@ -331,6 +418,26 @@ namespace FingerCtrl
                 _updating = false;
             }
             UpdateSensitivityLabel(debounce);
+
+            CtrlMode mode = _host.Mode;
+            int releaseMs = _host.ReleaseTimeoutMs;
+            if (mode != _shownMode)
+            {
+                FlushReleaseSave();
+                _shownMode = mode;
+                ApplyReleaseSliderRange(mode, releaseMs);
+            }
+            else
+            {
+                int slider = Config.ReleaseMsToSlider(mode, releaseMs);
+                if (_releaseSlider.Value != slider)
+                {
+                    _updating = true;
+                    _releaseSlider.Value = slider;
+                    _updating = false;
+                }
+                UpdateReleaseLabel(mode, releaseMs);
+            }
             UpdateStats();
             UpdateVisualState();
         }
@@ -407,6 +514,84 @@ namespace FingerCtrl
             _host.SetDebounceMs(debounce, false);
             _saveTimer.Stop();
             _saveTimer.Start();
+        }
+
+        private void OnReleaseChanged(object sender, EventArgs e)
+        {
+            if (_updating) return;
+            int ms = CurrentReleaseMs;
+            UpdateReleaseLabel(_shownMode, ms);
+            _releaseDirty = true;
+            _releaseDirtyMode = _shownMode;
+            _releaseDirtyMs = ms;
+            _host.SetReleaseTimeoutMs(_shownMode, ms, false);
+            _releaseSaveTimer.Stop();
+            _releaseSaveTimer.Start();
+        }
+
+        private void FlushReleaseSave()
+        {
+            if (_releaseSaveTimer != null && _releaseSaveTimer.Enabled) _releaseSaveTimer.Stop();
+            if (!_releaseDirty) return;
+            _releaseDirty = false;
+            _host.SetReleaseTimeoutMs(_releaseDirtyMode, _releaseDirtyMs, true);
+        }
+
+        private void ApplyReleaseSliderRange(CtrlMode mode, int ms)
+        {
+            int min = Config.ReleaseSliderMin(mode);
+            int max = Config.ReleaseSliderMax(mode);
+            int slider = Config.ReleaseMsToSlider(mode, ms);
+            _updating = true;
+            _releaseSlider.Minimum = min;
+            _releaseSlider.Maximum = max;
+            switch (mode)
+            {
+                case CtrlMode.Tap:
+                    _releaseSlider.SmallChange = 5;
+                    _releaseSlider.LargeChange = 20;
+                    _releaseSlider.TickFrequency = 100;
+                    break;
+                case CtrlMode.Toggle:
+                    _releaseSlider.SmallChange = 1;
+                    _releaseSlider.LargeChange = 10;
+                    _releaseSlider.TickFrequency = 30;
+                    break;
+                default:
+                    _releaseSlider.SmallChange = 50;
+                    _releaseSlider.LargeChange = 500;
+                    _releaseSlider.TickFrequency = 5000;
+                    break;
+            }
+            _releaseSlider.Value = slider;
+            _updating = false;
+            UpdateReleaseLabel(mode, ms);
+        }
+
+        private void UpdateReleaseLabel(CtrlMode mode, int ms)
+        {
+            switch (mode)
+            {
+                case CtrlMode.Tap:
+                    _releaseValue.Text = "Отключение через " + FormatDuration(ms) + " после касания (тап)";
+                    _releaseHint.Text = "10–1000 мс: сколько держать правую Ctrl после касания.";
+                    break;
+                case CtrlMode.Toggle:
+                    _releaseValue.Text = "Автоснятие через " + FormatDuration(ms);
+                    _releaseHint.Text = "1–300 с: защитное автоснятие, если переключатель забыли выключить.";
+                    break;
+                default:
+                    _releaseValue.Text = "Отключение через " + FormatDuration(ms) + " после последнего касания";
+                    _releaseHint.Text = "50 мс – 60 с: через сколько отпустить правую Ctrl после последнего касания; новое касание продлевает.";
+                    break;
+            }
+        }
+
+        private static string FormatDuration(int ms)
+        {
+            if (ms < 1000) return ms + " мс";
+            if (ms % 1000 == 0) return (ms / 1000) + " с";
+            return (ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " с";
         }
 
         private void OnCheckClick(object sender, EventArgs e)
@@ -546,6 +731,7 @@ namespace FingerCtrl
                 _saveTimer.Stop();
                 _host.SetDebounceMs(CurrentDebounceMs, true);
             }
+            FlushReleaseSave();
             base.OnFormClosing(e);
         }
 
@@ -553,6 +739,7 @@ namespace FingerCtrl
         {
             if (_uiTimer != null) { _uiTimer.Stop(); _uiTimer.Dispose(); }
             if (_saveTimer != null) { _saveTimer.Dispose(); }
+            if (_releaseSaveTimer != null) { _releaseSaveTimer.Dispose(); }
             if (_toolTip != null) _toolTip.Dispose();
             base.OnFormClosed(e);
         }

@@ -48,6 +48,52 @@ namespace FingerCtrl
             return 100 - (int)Math.Round(debounceMs * 100.0 / SensitivityDebounceMaxMs);
         }
 
+        /// <summary>
+        /// Минимум слайдера «Время отключения нажатия» в единицах слайдера:
+        /// для тапа и удержания — миллисекунды, для переключателя — секунды.
+        /// </summary>
+        public static int ReleaseSliderMin(CtrlMode mode)
+        {
+            switch (mode)
+            {
+                case CtrlMode.Tap: return 10;
+                case CtrlMode.Toggle: return 1;
+                default: return 50;
+            }
+        }
+
+        /// <summary>Максимум слайдера «Время отключения нажатия» (мс для тапа/удержания, с для переключателя).</summary>
+        public static int ReleaseSliderMax(CtrlMode mode)
+        {
+            switch (mode)
+            {
+                case CtrlMode.Tap: return 1000;
+                case CtrlMode.Toggle: return 300;
+                default: return 60000;
+            }
+        }
+
+        /// <summary>Значение слайдера → время отключения нажатия в миллисекундах.</summary>
+        public static int ReleaseSliderToMs(CtrlMode mode, int sliderValue)
+        {
+            int min = ReleaseSliderMin(mode);
+            int max = ReleaseSliderMax(mode);
+            if (sliderValue < min) sliderValue = min;
+            if (sliderValue > max) sliderValue = max;
+            return mode == CtrlMode.Toggle ? sliderValue * 1000 : sliderValue;
+        }
+
+        /// <summary>Время отключения нажатия (мс) → значение слайдера (с округлением для переключателя).</summary>
+        public static int ReleaseMsToSlider(CtrlMode mode, int ms)
+        {
+            int min = ReleaseSliderMin(mode);
+            int max = ReleaseSliderMax(mode);
+            int value = mode == CtrlMode.Toggle ? (int)Math.Round(ms / 1000.0) : ms;
+            if (value < min) value = min;
+            if (value > max) value = max;
+            return value;
+        }
+
         public Config Clone()
         {
             return (Config)MemberwiseClone();
@@ -109,6 +155,7 @@ namespace FingerCtrl
                 sb.AppendLine("; FingerCtrl — настройки. Файл можно править вручную и перезапускать приложение.");
                 sb.AppendLine("; mode: tap | sticky | toggle");
                 sb.AppendLine("; debounce_ms: антидребезг; в окне проверки чувствительность 100…0 % = 0…500 мс");
+                sb.AppendLine("; tap_hold_ms / sticky_ms / toggle_timeout_ms: время отключения нажатия (слайдер в окне проверки)");
                 sb.AppendLine("mode=" + ModeToString(Mode));
                 sb.AppendLine("tap_hold_ms=" + TapHoldMs.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("sticky_ms=" + StickyMs.ToString(CultureInfo.InvariantCulture));
