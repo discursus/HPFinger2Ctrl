@@ -35,6 +35,9 @@ namespace FingerCtrl
         /// <summary>Принятое (не отброшенное антидребезгом) касание.</summary>
         public event Action<TouchInfo, TouchResult> TouchHandled;
 
+        /// <summary>Касание отброшено антидребезгом; второй параметр — текущий порог в мс.</summary>
+        public event Action<TouchInfo, int> TouchDebounced;
+
         public TouchController(IKeyEmitter emitter, Config config)
         {
             if (emitter == null) throw new ArgumentNullException("emitter");
@@ -129,6 +132,7 @@ namespace FingerCtrl
             {
                 AppLog.Info(string.Format("Касание unit={0} reject={1} -> пропущено (антидребезг {2} мс)",
                     info.UnitId, info.RejectDetail, debounceMs));
+                RaiseDebounced(info, debounceMs);
                 return;
             }
 
@@ -227,6 +231,14 @@ namespace FingerCtrl
             if (handler == null) return;
             try { handler(info, result); }
             catch (Exception ex) { AppLog.Error("Обработчик TouchHandled упал: " + ex); }
+        }
+
+        private void RaiseDebounced(TouchInfo info, int debounceMs)
+        {
+            Action<TouchInfo, int> handler = TouchDebounced;
+            if (handler == null) return;
+            try { handler(info, debounceMs); }
+            catch (Exception ex) { AppLog.Error("Обработчик TouchDebounced упал: " + ex); }
         }
 
         public void Dispose()

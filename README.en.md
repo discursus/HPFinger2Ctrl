@@ -38,6 +38,8 @@ the sensor simply becomes a Right Ctrl key press.
 - Sensor touch → **Right Ctrl** (`VK_RCONTROL`, `0xA3`, scan code `0x1D`, extended) via `SendInput`.
 - Reacts to **any touch** on the sensor, including an unregistered finger.
 - Three modes: short tap (`tap`), hold-after-touch (`sticky`), toggle (`toggle`).
+- Press-test window: click the tray icon to see a Right Ctrl indicator, touch counters and a
+  sensitivity (debounce) slider.
 - Tray icon with a Russian-language menu (the UI is in Russian), pause, autostart on sign-in.
 - Automatically pauses the sensor monitor when the session is locked or the PC goes to sleep,
   and resumes after unlock / wake.
@@ -100,14 +102,34 @@ a long hold, produces exactly one event). That is why the app has three modes:
 | **Hold after touch** (`sticky`) | Presses Right Ctrl and releases it `sticky_ms` after the last touch. Another touch extends the hold. Handy for Ctrl+click, Ctrl+scroll, Ctrl+drag. | `sticky_ms = 1000` (menu: 300 ms … 5 s) |
 | **Toggle** (`toggle`) | First touch presses Right Ctrl, second touch releases it. Safety auto-release after `toggle_timeout_ms` so Ctrl never gets stuck. | `toggle_timeout_ms = 15000` |
 
-Also: debounce `debounce_ms = 60` ms (touches closer than 60 ms are ignored). On pause, lock, sleep,
-settings change and exit the app always force-releases Ctrl.
+Also: debounce `debounce_ms = 60` ms (touches closer than 60 ms are ignored). In the test window it
+is controlled by the **Sensitivity** slider: `100 %` means `0 ms` debounce (no delay), `0 %` means
+`500 ms` (repeat touches within half a second are ignored). On pause, lock, sleep, settings change and
+exit the app always force-releases Ctrl.
+
+## Press-test window
+
+Left-click the FingerCtrl tray icon (or choose **«Проверка нажатия…»** in the menu) to open a small
+window:
+
+![Press-test window](docs/test-window.png)
+
+- The large indicator turns green whenever Right Ctrl is pressed; a short `40 ms` tap stays visible
+  for about half a second. An amber "!" means the touch was filtered out by debounce.
+- "Accepted" / "Filtered" counters, the last event and the measured press duration.
+- **Sensitivity** slider (`100 %` … `0 %` ↔ debounce `0` … `500 ms`): the higher it is, the sooner
+  repeat touches are treated as new presses. Changes apply immediately and are saved to `config.ini`
+  (`debounce_ms`).
+- Buttons **Pause / Resume**, **Test Ctrl** (send Right Ctrl down+up), **Reset** counters and **Close**;
+  an "Open log" link.
+- **Always on top** checkbox (enabled by default), handy when the window sits over the target app.
 
 ## Tray controls (UI is in Russian)
 
-- **Double-click** — pause / resume.
+- **Left-click** — open (or bring to front) the press-test window.
 - **Right-click** — menu:
   - status line (listening / paused / screen locked / sensor unavailable);
+  - **Проверка нажатия…** (press-test window);
   - **Режим работы** (mode): tap / hold after touch / toggle;
   - **Удержание Ctrl** (hold duration): 300 ms, 500 ms, 1 s, 1.5 s, 2 s, 3 s, 5 s (sticky mode);
   - **Пауза** (pause);
@@ -163,8 +185,9 @@ paused=0
 notify_first_touch=1
 ```
 
-Settings are loaded at startup; changes made from the tray menu are saved immediately. After editing
-`config.ini` manually, restart the app (`FingerCtrl.exe --exit`, then start it again).
+Settings are loaded at startup; changes made from the tray menu and the sensitivity slider are saved
+immediately. After editing `config.ini` manually, restart the app (`FingerCtrl.exe --exit`, then start
+it again).
 
 ## Limitations and notes
 
@@ -199,9 +222,11 @@ Settings are loaded at startup; changes made from the tray menu are saved immedi
 - HP ENVY x360 15-ee0xxx, ELAN WBF Fingerprint Sensor (`USB\VID_04F3&PID_0C4C`), Windows 10 Pro 19045 x64.
 - 3 touches → 3 `WINBIO_EVENT_FP_UNCLAIMED` events (`unit=3`, `reject=0`); a ~3 s hold produced a
   single event — no release event exists.
-- `FingerCtrl.exe --selftest`: **10/10 PASS**, including the low-level keyboard hook seeing
+- `FingerCtrl.exe --selftest`: **12/12 PASS**, including the low-level keyboard hook seeing
   `down: vk=0xA3, scan=0x1D, flags=0x11 (EXT|INJ)`, `up: vk=0xA3, scan=0x1D, flags=0x91 (EXT|INJ|UP)`,
-  `extra=0x46435054`.
+  `extra=0x46435054`. Logic-only part (`--selftest --logic`): **10/10 PASS**.
+- Press-test window: indicator, counters, sensitivity slider (100…0 % ↔ 0…500 ms) and saving
+  `debounce_ms` to `config.ini`.
 - End-to-end test "finger on sensor → tray app → KeySpy": three touches produced three
   `RCONTROL DOWN` (INJ, EXT) / `RCONTROL UP` pairs with auto-release.
 
@@ -245,7 +270,8 @@ FingerCtrl/
 - Finger-release detection (via USB capture / sensor protocol analysis) for a true "hold while
   touching" mode.
 - Configurable target key or macro instead of Right Ctrl, per-app profiles.
-- Settings window with mode, durations and a pause hotkey.
+- A full settings window (mode, durations, pause hotkey) — the test window currently exposes only the
+  press indicator and sensitivity.
 - Testing and adaptation for other sensors (Synaptics, Goodix, etc.).
 
 ## License

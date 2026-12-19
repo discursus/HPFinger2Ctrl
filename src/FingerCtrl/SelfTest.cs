@@ -132,6 +132,7 @@ namespace FingerCtrl
             TestToggleManual();
             TestToggleTimeout();
             TestDebounce();
+            TestSensitivityMapping();
             TestReleaseCtrl();
             TestApplyConfigReleases();
             if (logicOnly)
@@ -221,8 +222,10 @@ namespace FingerCtrl
         {
             var fake = new FakeEmitter();
             var cfg = new Config { Mode = CtrlMode.Sticky, StickyMs = 5000, DebounceMs = 80 };
+            int filtered = 0;
             using (var c = new TouchController(fake, cfg))
             {
+                c.TouchDebounced += (i, ms) => Interlocked.Increment(ref filtered);
                 TouchInfo t = NewTouch();
                 c.HandleTouch(t);
                 c.HandleTouch(t);
@@ -231,7 +234,24 @@ namespace FingerCtrl
                 bool oneDown = fake.Snapshot() == "down";
                 c.ReleaseCtrl("test");
                 Check("Антидребезг: частые касания не дублируют keydown", oneDown && fake.Snapshot() == "down,up", fake.Snapshot());
+                Check("Антидребезг: событие TouchDebounced для отфильтрованных касаний", filtered == 2, "filtered=" + filtered);
             }
+        }
+
+        private static void TestSensitivityMapping()
+        {
+            bool ok = Config.SensitivityToDebounce(100) == 0
+                && Config.SensitivityToDebounce(0) == 500
+                && Config.SensitivityToDebounce(88) == 60
+                && Config.SensitivityToDebounce(50) == 250
+                && Config.DebounceToSensitivity(0) == 100
+                && Config.DebounceToSensitivity(500) == 0
+                && Config.DebounceToSensitivity(60) == 88
+                && Config.DebounceToSensitivity(2000) == 0
+                && Config.SensitivityToDebounce(-10) == 500
+                && Config.SensitivityToDebounce(150) == 0;
+            Check("Чувствительность: 0…100 % ↔ антидребезг 500…0 мс", ok,
+                "88%=" + Config.SensitivityToDebounce(88) + " мс, 60 мс=" + Config.DebounceToSensitivity(60) + " %");
         }
 
         private static void TestReleaseCtrl()

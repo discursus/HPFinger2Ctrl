@@ -10,7 +10,7 @@ using Microsoft.Win32;
 namespace FingerCtrl
 {
     /// <summary>Приложение в системном трее: иконка, меню, монитор датчика и контроллер правой Ctrl.</summary>
-    public sealed class TrayAppContext : ApplicationContext
+    public sealed class TrayAppContext : ApplicationContext, ITestWindowHost
     {
         private readonly NotifyIcon _tray;
         private readonly ContextMenuStrip _menu;
@@ -22,7 +22,9 @@ namespace FingerCtrl
         private readonly EventWaitHandle _exitEvent;
         private readonly RegisteredWaitHandle _exitWait;
 
+        private volatile TestWindow _testWindow;
         private bool _userPaused;
+        private int _lastPersistedDebounceMs;
         private bool _sessionLocked;
         private bool _suspended;
         private bool _monitorActive;
@@ -37,6 +39,7 @@ namespace FingerCtrl
             bool configExisted = File.Exists(AppPaths.ConfigFile);
             _cfg = Config.Load(AppPaths.ConfigFile);
             if (!configExisted) _cfg.Save(AppPaths.ConfigFile);
+            _lastPersistedDebounceMs = _cfg.DebounceMs;
             _userPaused = _cfg.Paused;
 
             AppLog.Info("=== FingerCtrl " + Program.Version + ": запуск === " + _cfg.Summary() + ", пауза=" + _userPaused);
@@ -50,6 +53,7 @@ namespace FingerCtrl
 
             _controller = new TouchController(new Win32KeyEmitter(), _cfg);
             _controller.TouchHandled += OnTouchHandled;
+            _controller.TouchDebounced += OnTouchDebounced;
             _controller.CtrlStateChanged += OnCtrlStateChanged;
 
             _monitor = new WinBioMonitor();
@@ -63,7 +67,7 @@ namespace FingerCtrl
             _tray.Icon = AppIcons.Paused;
             _tray.Text = "FingerCtrl";
             _tray.ContextMenuStrip = _menu;
-            _tray.DoubleClick += (s, e) => TogglePause();
+            _tray.MouseClick += OnTrayMouseClick;
             _tray.Visible = true;
 
             _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName, out _);
@@ -121,6 +125,10 @@ namespace FingerCtrl
 
         private void OnTouchHandled(TouchInfo info, TouchResult result)
         {
+            if (_testWindow != null)
+            {
+                Post(() => { if (_testWindow != null) _testWindow.NotifyTouch(info, result); });
+            }
             if (!_cfg.NotifyFirstTouch) return;
             if (Interlocked.Exchange(ref _firstTouchShown, 1) != 0) return;
             string mode = Config.ModeTitle(_cfg.Mode);
@@ -128,9 +136,16 @@ namespace FingerCtrl
                 "Касание датчика → правая Ctrl (" + mode + ").", ToolTipIcon.Info));
         }
 
+        private void OnTouchDebounced(TouchInfo info, int debounceMs)
+        {
+            if (_testWindow == null) return;
+            Post(() => { if (_testWindow != null) _testWindow.NotifyDebounced(info, debounceMs); });
+        }
+
         private void OnCtrlStateChanged(bool down)
         {
-            // Состояние используется только для журнала (логирование уже в контроллере).
+            if (_testWindow == null) return;
+            Post(() => { if (_testWindow != null) _testWindow.NotifyCtrlState(down); });
         }
 
         private void OnMonitorStateChanged(bool active, string error)
@@ -183,6 +198,39 @@ namespace FingerCtrl
             else tip = "FingerCtrl: нет связи с датчиком";
             if (tip.Length > 63) tip = tip.Substring(0, 63);
             try { _tray.Text = tip; } catch { }
+
+            if (_testWindow != null && !_testWindow.IsDisposed) _testWindow.RefreshState();
+        }
+
+        // ------------------------------------------------------------------ окно проверки
+
+        private void OnTrayMouseClick(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left) ShowTestWindow();
+        }
+
+        private void ShowTestWindow()
+        {
+            if (_exiting) return;
+            if (_testWindow == null || _testWindow.IsDisposed)
+            {
+                var window = new TestWindow(this);
+                window.FormClosed += (s, e) =>
+                {
+                    if (ReferenceEquals(_testWindow, window)) _testWindow = null;
+                };
+                _testWindow = window;
+                window.Show();
+            }
+            else
+            {
+                if (_testWindow.WindowState == FormWindowState.Minimized)
+                    _testWindow.WindowState = FormWindowState.Normal;
+                _testWindow.Show();
+                _testWindow.Activate();
+                _testWindow.BringToFront();
+            }
+            _testWindow.RefreshState();
         }
 
         private string StatusLine()
@@ -262,6 +310,28 @@ namespace FingerCtrl
             ShowBalloon("FingerCtrl", "Удержание правой Ctrl: " + FormatMs(ms) + " после касания.", ToolTipIcon.Info);
         }
 
+        private void SetDebounceMs(int ms, bool persist)
+        {
+            if (ms < 0) ms = 0;
+            if (ms > Config.SensitivityDebounceMaxMs) ms = Config.SensitivityDebounceMaxMs;
+            bool changed = _cfg.DebounceMs != ms;
+            if (changed)
+            {
+                _cfg.DebounceMs = ms;
+                _controller.ApplyConfig(_cfg);
+            }
+            if (persist)
+            {
+                _cfg.Save(AppPaths.ConfigFile);
+                if (_lastPersistedDebounceMs != ms)
+                {
+                    _lastPersistedDebounceMs = ms;
+                    AppLog.Info("Чувствительность изменена: антидребезг " + ms + " мс");
+                }
+            }
+            if (changed) UpdateUi();
+        }
+
         private void ToggleAutostart()
         {
             bool current = Autostart.IsEnabled();
@@ -280,14 +350,23 @@ namespace FingerCtrl
 
         private void RunCheckFromMenu()
         {
+            SendTestCtrl(true);
+        }
+
+        private bool SendTestCtrl(bool showBalloon)
+        {
             var emitter = new Win32KeyEmitter();
             bool down = emitter.Send(true);
             bool up = emitter.Send(false);
-            AppLog.Info("Проверка SendInput из меню: down=" + down + ", up=" + up);
-            if (down && up)
-                ShowBalloon("Проверка правой Ctrl", "Правая Ctrl отправлена (нажатие и отпускание).", ToolTipIcon.Info);
-            else
-                ShowBalloon("Проверка правой Ctrl", "SendInput не сработал. Подробности — в журнале.", ToolTipIcon.Warning);
+            AppLog.Info("Проверка SendInput: down=" + down + ", up=" + up);
+            if (showBalloon)
+            {
+                if (down && up)
+                    ShowBalloon("Проверка правой Ctrl", "Правая Ctrl отправлена (нажатие и отпускание).", ToolTipIcon.Info);
+                else
+                    ShowBalloon("Проверка правой Ctrl", "SendInput не сработал. Подробности — в журнале.", ToolTipIcon.Warning);
+            }
+            return down && up;
         }
 
         private void OpenLog()
@@ -331,7 +410,7 @@ namespace FingerCtrl
                 "FingerCtrl " + Program.Version + Environment.NewLine +
                 "Правая Ctrl по касанию датчика отпечатка (без проверки совпадения отпечатка)." + Environment.NewLine + Environment.NewLine +
                 "Текущий режим: " + ModeDescription(_cfg) + Environment.NewLine +
-                "Антидребезг: " + _cfg.DebounceMs + " мс" + Environment.NewLine + Environment.NewLine +
+                "Чувствительность: " + Config.DebounceToSensitivity(_cfg.DebounceMs) + " % (антидребезг " + _cfg.DebounceMs + " мс)" + Environment.NewLine + Environment.NewLine +
                 "Датчик:" + Environment.NewLine + units + Environment.NewLine + Environment.NewLine +
                 "Настройки: " + AppPaths.ConfigFile + Environment.NewLine +
                 "Журнал: " + AppPaths.LogFile + Environment.NewLine + Environment.NewLine +
@@ -339,6 +418,17 @@ namespace FingerCtrl
                 "Пока открыт запрос Windows Hello (вход, UAC), датчик занят системой и касания не перехватываются.";
             MessageBox.Show(text, "О программе FingerCtrl", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+
+        // ------------------------------------------------------------------ интерфейс окна проверки
+
+        bool ITestWindowHost.IsPaused { get { return _userPaused; } }
+        bool ITestWindowHost.IsListening { get { return EffectiveActive && _monitorActive; } }
+        string ITestWindowHost.StatusText { get { return StatusLine(); } }
+        int ITestWindowHost.DebounceMs { get { return _cfg.DebounceMs; } }
+        void ITestWindowHost.SetDebounceMs(int ms, bool persist) { SetDebounceMs(ms, persist); }
+        void ITestWindowHost.TogglePause() { TogglePause(); }
+        bool ITestWindowHost.SendTestCtrl() { return SendTestCtrl(false); }
+        void ITestWindowHost.OpenLog() { OpenLog(); }
 
         public void ExitApplication()
         {
@@ -353,8 +443,9 @@ namespace FingerCtrl
             }
             catch { }
             try { if (_exitWait != null) _exitWait.Unregister(null); } catch { }
+            try { if (_testWindow != null) { _testWindow.Close(); _testWindow = null; } } catch { }
             try { _monitor.StateChanged -= OnMonitorStateChanged; _monitor.Touch -= OnSensorTouch; _monitor.Dispose(); } catch { }
-            try { _controller.TouchHandled -= OnTouchHandled; _controller.CtrlStateChanged -= OnCtrlStateChanged; _controller.Dispose(); } catch { }
+            try { _controller.TouchHandled -= OnTouchHandled; _controller.TouchDebounced -= OnTouchDebounced; _controller.CtrlStateChanged -= OnCtrlStateChanged; _controller.Dispose(); } catch { }
             try { _tray.Visible = false; _tray.Dispose(); } catch { }
             try { _menu.Dispose(); } catch { }
             try { _boldFont.Dispose(); } catch { }
@@ -446,6 +537,8 @@ namespace FingerCtrl
             status.ForeColor = SystemColors.GrayText;
             _menu.Items.Add(status);
 
+            _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add(Item("Проверка нажатия…", ShowTestWindow));
             _menu.Items.Add(new ToolStripSeparator());
 
             var modeMenu = new ToolStripMenuItem("Режим работы");

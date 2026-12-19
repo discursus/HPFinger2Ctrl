@@ -10,8 +10,8 @@
     <RootNamespace>FingerCtrl</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.2.0</Version>
+    <FileVersion>0.2.0.0</FileVersion>
     <Product>FingerCtrl</Product>
     <AssemblyTitle>FingerCtrl</AssemblyTitle>
     <Description>Fingerprint sensor touch as Right Ctrl key</Description>

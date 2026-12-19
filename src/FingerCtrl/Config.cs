@@ -18,6 +18,9 @@ namespace FingerCtrl
     /// <summary>Настройки приложения (INI-файл в %LOCALAPPDATA%\FingerCtrl\config.ini).</summary>
     public sealed class Config
     {
+        /// <summary>Максимальный антидребезг, который выставляет слайдер чувствительности (0 %).</summary>
+        public const int SensitivityDebounceMaxMs = 500;
+
         public CtrlMode Mode = CtrlMode.Tap;
         public int TapHoldMs = 40;
         public int StickyMs = 1000;
@@ -25,6 +28,25 @@ namespace FingerCtrl
         public int DebounceMs = 60;
         public bool Paused = false;
         public bool NotifyFirstTouch = true;
+
+        /// <summary>
+        /// Чувствительность 0…100 % → антидребезг. 100 % — без задержки (0 мс),
+        /// 0 % — игнорировать повторные касания в течение 500 мс.
+        /// </summary>
+        public static int SensitivityToDebounce(int percent)
+        {
+            if (percent < 0) percent = 0;
+            if (percent > 100) percent = 100;
+            return (int)Math.Round((100 - percent) * (SensitivityDebounceMaxMs / 100.0));
+        }
+
+        /// <summary>Антидребезг → чувствительность 0…100 % (значения больше 500 мс дают 0 %).</summary>
+        public static int DebounceToSensitivity(int debounceMs)
+        {
+            if (debounceMs <= 0) return 100;
+            if (debounceMs >= SensitivityDebounceMaxMs) return 0;
+            return 100 - (int)Math.Round(debounceMs * 100.0 / SensitivityDebounceMaxMs);
+        }
 
         public Config Clone()
         {
@@ -86,6 +108,7 @@ namespace FingerCtrl
                 var sb = new StringBuilder();
                 sb.AppendLine("; FingerCtrl — настройки. Файл можно править вручную и перезапускать приложение.");
                 sb.AppendLine("; mode: tap | sticky | toggle");
+                sb.AppendLine("; debounce_ms: антидребезг; в окне проверки чувствительность 100…0 % = 0…500 мс");
                 sb.AppendLine("mode=" + ModeToString(Mode));
                 sb.AppendLine("tap_hold_ms=" + TapHoldMs.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("sticky_ms=" + StickyMs.ToString(CultureInfo.InvariantCulture));
